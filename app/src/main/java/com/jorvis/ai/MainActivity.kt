@@ -17,6 +17,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
 import com.jorvis.ai.data.ChatMessage
@@ -85,16 +86,31 @@ private fun JorvisScreen(store: SecureStore, onAccessibility: () -> Unit,
 
 @Composable
 private fun ProviderSettings(store: SecureStore, onBack: () -> Unit) {
-    var endpoint by remember { mutableStateOf(store.get("endpoint") ?: "https://api.openai.com/v1/chat/completions") }
-    var model by remember { mutableStateOf(store.get("model") ?: "gpt-4o-mini") }
+    var endpoint by remember { mutableStateOf(store.get("endpoint")?.takeIf { it.isNotBlank() } ?: OpenAiCompatibleClient.DEFAULT_ENDPOINT) }
+    var model by remember { mutableStateOf(store.get("model")?.takeIf { it.isNotBlank() } ?: OpenAiCompatibleClient.DEFAULT_MODEL) }
+    var validationError by remember { mutableStateOf<String?>(null) }
     var key by remember { mutableStateOf(store.get("api_key") ?: "") }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("AI Provider Settings", style = MaterialTheme.typography.titleLarge, color = Color.White)
         OutlinedTextField(endpoint, { endpoint = it }, label = { Text("HTTPS Chat Completions URL") }, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(model, { model = it }, label = { Text("Model") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(key, { key = it }, label = { Text("API key") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(key, { key = it }, label = { Text("API key") }, modifier = Modifier.fillMaxWidth(), visualTransformation = PasswordVisualTransformation(), singleLine = true)
         Text("API key Android Keystore দিয়ে encrypted থাকে।", color = Color.LightGray)
-        Button(onClick = { store.put("endpoint", endpoint.trim()); store.put("model", model.trim()); store.put("api_key", key.trim()); onBack() }, modifier = Modifier.fillMaxWidth()) { Text("Save") }
+        Button(onClick = {
+            val cleanEndpoint = endpoint.trim()
+            if (!cleanEndpoint.startsWith("https://", ignoreCase = true)) {
+                validationError = "Endpoint অবশ্যই https:// দিয়ে শুরু হতে হবে।"
+            } else if (model.isBlank()) {
+                validationError = "Model name লিখো।"
+            } else {
+                store.put("endpoint", cleanEndpoint)
+                store.put("model", model.trim())
+                if (key.isNotBlank()) store.put("api_key", key.trim())
+                validationError = null
+                onBack()
+            }
+        }, modifier = Modifier.fillMaxWidth()) { Text("Save") }
+        validationError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         TextButton(onClick = onBack) { Text("Back") }
     }
 }
