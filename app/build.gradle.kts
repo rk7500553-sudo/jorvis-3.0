@@ -10,8 +10,8 @@ android {
         applicationId = "com.jorvis.ai"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "3.0.0-alpha01"
+        versionCode = 2
+        versionName = "3.0.0-alpha02"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildTypes { release { isMinifyEnabled = false } }
