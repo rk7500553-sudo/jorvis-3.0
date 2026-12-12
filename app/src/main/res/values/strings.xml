@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">JORVIS 3.0</string>
+    <string name="accessibility_description">Optional JORVIS integration. No screen content is read in this version.</string>
+</resources>
