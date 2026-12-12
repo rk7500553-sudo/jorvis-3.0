@@ -86,24 +86,33 @@ private fun JorvisScreen(store: SecureStore, onAccessibility: () -> Unit,
 
 @Composable
 private fun ProviderSettings(store: SecureStore, onBack: () -> Unit) {
+    var provider by remember { mutableStateOf(store.get("provider") ?: "openai") }
     var endpoint by remember { mutableStateOf(store.get("endpoint")?.takeIf { it.isNotBlank() } ?: OpenAiCompatibleClient.DEFAULT_ENDPOINT) }
-    var model by remember { mutableStateOf(store.get("model")?.takeIf { it.isNotBlank() } ?: OpenAiCompatibleClient.DEFAULT_MODEL) }
+    var model by remember { mutableStateOf(store.get("model")?.takeIf { it.isNotBlank() } ?: if (provider == "gemini") OpenAiCompatibleClient.DEFAULT_GEMINI_MODEL else OpenAiCompatibleClient.DEFAULT_OPENAI_MODEL) }
     var validationError by remember { mutableStateOf<String?>(null) }
     var key by remember { mutableStateOf(store.get("api_key") ?: "") }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("AI Provider Settings", style = MaterialTheme.typography.titleLarge, color = Color.White)
-        OutlinedTextField(endpoint, { endpoint = it }, label = { Text("HTTPS Chat Completions URL") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(provider, { provider = it.trim().lowercase() }, label = { Text("Provider: openai অথবা gemini") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+        Text("Gemini নির্বাচন করলে Google Gemini API ব্যবহার হবে; OpenAI Key লাগবে না।", color = Color.LightGray)
+        OutlinedTextField(endpoint, { endpoint = it }, label = { Text("OpenAI HTTPS URL (Gemini-তে প্রয়োজন নেই)") }, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(model, { model = it }, label = { Text("Model") }, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(key, { key = it }, label = { Text("API key") }, modifier = Modifier.fillMaxWidth(), visualTransformation = PasswordVisualTransformation(), singleLine = true)
         Text("API key Android Keystore দিয়ে encrypted থাকে।", color = Color.LightGray)
         Button(onClick = {
             val cleanEndpoint = endpoint.trim()
-            if (!cleanEndpoint.startsWith("https://", ignoreCase = true)) {
-                validationError = "Endpoint অবশ্যই https:// দিয়ে শুরু হতে হবে।"
+            val selectedProvider = provider.trim().lowercase()
+            if (selectedProvider != "openai" && selectedProvider != "gemini") {
+                validationError = "Provider হিসেবে openai অথবা gemini লিখো।"
+            } else if (selectedProvider == "openai" && !cleanEndpoint.startsWith("https://", ignoreCase = true)) {
+                validationError = "OpenAI Endpoint অবশ্যই https:// দিয়ে শুরু হতে হবে।"
             } else if (model.isBlank()) {
                 validationError = "Model name লিখো।"
+            } else if (key.isBlank() && store.get("api_key").isNullOrBlank()) {
+                validationError = "API Key লিখো।"
             } else {
-                store.put("endpoint", cleanEndpoint)
+                store.put("provider", selectedProvider)
+                if (selectedProvider == "openai") store.put("endpoint", cleanEndpoint)
                 store.put("model", model.trim())
                 if (key.isNotBlank()) store.put("api_key", key.trim())
                 validationError = null
